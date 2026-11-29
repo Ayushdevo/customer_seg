@@ -53,3 +53,20 @@ def test_http_accepts_json_media_type_and_charset(monkeypatch, content_type):
         assert response.getheader("Cache-Control") == "no-store"
         assert json.loads(response.read()) == {"cluster": 0}
         connection.close()
+
+
+def test_http_unknown_paths_do_not_report_health_or_run_prediction(monkeypatch):
+    monkeypatch.setattr(endpoint, "predict", lambda payload: (_ for _ in ()).throw(AssertionError("unexpected prediction")))
+    with serving() as port:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        for method in ("GET", "POST"):
+            connection.request(method, "/not-the-prediction-endpoint", b"{}" if method == "POST" else None,
+                               {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            assert response.status == 404
+            assert json.loads(response.read())["error"] == "Endpoint not found"
+        connection.request("GET", "/api/predict?check=1")
+        response = connection.getresponse()
+        assert response.status == 200
+        response.read()
+        connection.close()

@@ -10,6 +10,7 @@ from functools import lru_cache
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,9 +124,13 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(output)
 
     def do_GET(self):
+        if urlsplit(self.path).path != "/api/predict":
+            return self.respond(404, {"error": "Endpoint not found"})
         self.respond(200, {"status": "ok", "service": "customer-segmentation"})
 
     def do_POST(self):
+        if urlsplit(self.path).path != "/api/predict":
+            return self.respond(404, {"error": "Endpoint not found"})
         media_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
         if media_type != "application/json":
             return self.respond(415, {"error": "Content-Type must be application/json"})
