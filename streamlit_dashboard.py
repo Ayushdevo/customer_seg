@@ -51,9 +51,9 @@ with st.sidebar:
     st.markdown("---")
 
     st.header("2. Input Customer Data")
-    recency = st.slider("Recency (Days since last purchase)", min_value=1, max_value=365, value=30)
-    frequency = st.slider("Frequency (Number of purchases)", min_value=1, max_value=100, value=5)
-    monetary = st.slider("Monetary (Total spend in $)", min_value=10.0, max_value=5000.0, value=250.0)
+    recency = st.slider("Recency (Days since last purchase)", min_value=0, max_value=365, value=30)
+    frequency = st.slider("Frequency (Number of purchases)", min_value=0, max_value=100, value=5)
+    monetary = st.slider("Monetary (Total spend in $)", min_value=0.0, max_value=5000.0, value=250.0)
 
     st.markdown("---")
     predict_btn = st.button("Predict Segment", use_container_width=True)
