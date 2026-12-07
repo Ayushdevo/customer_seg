@@ -25,3 +25,12 @@ def test_no_credentials_is_optional(monkeypatch):
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert google_api_key_from_environment() is None
+
+
+def test_both_dashboard_backends_can_use_the_deployed_model(monkeypatch):
+    from customer_seg.config import gemini_model_from_environment
+
+    monkeypatch.setenv("GEMINI_MODEL", " my-model ")
+    assert gemini_model_from_environment() == "my-model"
+    monkeypatch.setenv("GEMINI_MODEL", " ")
+    assert gemini_model_from_environment() == "gemini-2.5-flash"

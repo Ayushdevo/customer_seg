@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 
 from customer_seg.ai import build_marketing_prompt, create_llm, generate_strategy
-from customer_seg.config import google_api_key_from_environment
+from customer_seg.config import gemini_model_from_environment, google_api_key_from_environment
 from customer_seg.loaders import LoaderError, load_data, load_models
 from customer_seg.predict import CLUSTER_LABELS, CLUSTER_PROFILES, predict_customer_cluster
 
@@ -79,7 +79,7 @@ if predict_btn:
         else:
             with st.spinner("Generating targeted marketing strategy..."):
                 try:
-                    llm = create_llm(google_api_key)
+                    llm = create_llm(google_api_key, model_name=gemini_model_from_environment())
                     prompt = build_marketing_prompt(predicted_cluster, recency, frequency, monetary)
                     response_text = generate_strategy(llm, prompt)
                     st.write(response_text)

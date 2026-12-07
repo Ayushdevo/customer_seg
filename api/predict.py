@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import http.client
 import json
-import os
 import re
 import sys
 from functools import lru_cache
@@ -18,7 +17,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from customer_seg.loaders import LoaderError, load_models
 from customer_seg.ai import AIServiceError
-from customer_seg.config import google_api_key_from_environment
+from customer_seg.config import gemini_model_from_environment, google_api_key_from_environment
 from customer_seg.predict import (
     CLUSTER_LABELS, CLUSTER_PROFILES, predict_customer_cluster, validate_numeric_input,
 )
@@ -35,7 +34,7 @@ def generate_marketing_strategy(cluster: int, recency: float, frequency: float, 
         return None
     from customer_seg.ai import build_marketing_prompt
     prompt = build_marketing_prompt(cluster, recency, frequency, monetary)
-    model = os.getenv("GEMINI_MODEL", "").strip() or "gemini-2.5-flash"
+    model = gemini_model_from_environment()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", model):
         raise AIServiceError("Invalid Gemini model identifier")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
