@@ -82,3 +82,20 @@ def test_nonstandard_json_constants_rejected_even_in_extra_fields(constant):
         assert response.status == 400
         assert "Invalid JSON constant" in json.loads(response.read())["error"]
         connection.close()
+
+
+def test_invalid_model_output_is_a_service_failure(monkeypatch):
+    monkeypatch.setattr(endpoint, "models", lambda: (None, None))
+
+    def broken(*args):
+        raise ValueError("internal model detail")
+
+    monkeypatch.setattr(endpoint, "predict_customer_cluster", broken)
+    with serving() as port:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        connection.request("POST", "/api/predict", '{"recency":1,"frequency":2,"monetary":3}',
+                           {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        assert response.status == 503
+        assert "internal model detail" not in response.read().decode()
+        connection.close()

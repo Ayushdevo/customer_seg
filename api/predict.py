@@ -84,7 +84,12 @@ def predict(payload: dict) -> dict:
         if isinstance(value, bool) or not isinstance(value, (float, int)):
             raise ValueError(f"{name} must be a number")
         values.append(validate_numeric_input(value, name))
-    cluster = predict_customer_cluster(*models(), *values)
+    model, scaler = models()
+    try:
+        cluster = predict_customer_cluster(model, scaler, *values)
+    except ValueError as exc:
+        # All client values have passed validation. The remaining failure is in inference.
+        raise LoaderError("Model artifacts could not produce a prediction") from exc
     result = {
         "cluster": cluster,
         "label": CLUSTER_LABELS[cluster],
