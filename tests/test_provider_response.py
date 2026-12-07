@@ -32,3 +32,14 @@ def test_invalid_provider_json_is_a_service_error(monkeypatch):
     monkeypatch.setattr(endpoint, "urlopen", lambda *args, **kwargs: io.BytesIO(b"{oops"))
     with pytest.raises(AIServiceError, match="invalid JSON"):
         endpoint.generate_marketing_strategy(0, 1, 2, 3)
+
+
+def test_deeply_nested_provider_json_is_a_strategy_error(monkeypatch):
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    def over_nested(response):
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr(endpoint.json, "load", over_nested)
+    monkeypatch.setattr(endpoint, "urlopen", lambda *args, **kwargs: io.BytesIO(b"[]"))
+    with pytest.raises(AIServiceError, match="invalid JSON"):
+        endpoint.generate_marketing_strategy(0, 1, 2, 3)

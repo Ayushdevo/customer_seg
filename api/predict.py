@@ -46,7 +46,7 @@ def generate_marketing_strategy(cluster: int, recency: float, frequency: float, 
     try:
         with urlopen(request, timeout=20) as response:
             result = json.load(response)
-    except (UnicodeError, json.JSONDecodeError) as exc:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise AIServiceError("Gemini returned invalid JSON") from exc
     return extract_strategy_text(result)
 
