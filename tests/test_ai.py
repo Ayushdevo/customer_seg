@@ -14,7 +14,8 @@ class DummyLLM:
 
 def test_build_marketing_prompt_contains_cluster_and_values():
     prompt = build_marketing_prompt(1, 30, 5, 200)
-    assert "Cluster 1" in prompt
+    assert "Cluster 1 (Churn Risk)" in prompt
+    assert "reduced recent activity" in prompt
     assert "30 days" in prompt
     assert "$200.00" in prompt
 

@@ -19,7 +19,7 @@ def build_marketing_prompt(
     frequency: float,
     monetary: float,
 ) -> str:
-    from .predict import CLUSTER_LABELS, validate_numeric_input
+    from .predict import CLUSTER_LABELS, CLUSTER_PROFILES, validate_numeric_input
     if (isinstance(predicted_cluster, (bool, np.bool_))
             or not isinstance(predicted_cluster, Integral)
             or predicted_cluster not in CLUSTER_LABELS):
@@ -29,7 +29,8 @@ def build_marketing_prompt(
     monetary = validate_numeric_input(monetary, "Monetary")
     return (
         f"You are an expert marketing strategist. A machine learning K-Means model has assigned a customer to "
-        f"Cluster {predicted_cluster}.\n\n"
+        f"Cluster {predicted_cluster} ({CLUSTER_LABELS[predicted_cluster]}). "
+        f"{CLUSTER_PROFILES[predicted_cluster]}\n\n"
         f"Here are the customer metrics:\n"
         f"- Recency: {recency} days since last purchase.\n"
         f"- Frequency: {frequency} total lifetime purchases.\n"
