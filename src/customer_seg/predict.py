@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from numbers import Real
+from numbers import Integral, Real
 
 import numpy as np
 import pandas as pd
@@ -54,7 +54,9 @@ def predict_customer_cluster(model, scaler, recency: float, frequency: float, mo
     if predictions.shape != (1,):
         raise ValueError("Model must return exactly one cluster label")
     label = predictions[0]
-    if isinstance(label, (bool, np.bool_)) or not isinstance(label, Real) or not math.isfinite(label) or label != int(label):
+    if isinstance(label, (bool, np.bool_)) or not isinstance(label, Real):
+        raise ValueError("Model cluster label must be a finite integer")
+    if not isinstance(label, Integral) and (not math.isfinite(label) or label != int(label)):
         raise ValueError("Model cluster label must be a finite integer")
     cluster = int(label)
     if cluster not in CLUSTER_LABELS:

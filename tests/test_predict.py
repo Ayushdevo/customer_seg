@@ -43,3 +43,12 @@ def test_complex_features_are_rejected_before_prediction():
 
     with pytest.raises(ValueError, match="finite numeric features"):
         predict_customer_cluster(DummyModel(), ComplexScaler(), 10, 3, 40)
+
+
+def test_model_label_can_be_an_out_of_range_python_integer():
+    class BrokenModel:
+        def predict(self, data):
+            return [10**400]
+
+    with pytest.raises(ValueError, match="Unknown cluster id"):
+        predict_customer_cluster(BrokenModel(), DummyScaler(), 1, 2, 3)
