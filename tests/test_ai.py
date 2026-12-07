@@ -49,3 +49,11 @@ def test_generate_strategy_raises_when_content_missing():
 
     with pytest.raises(ValueError):
         generate_strategy(BadLLM(), "prompt")
+
+
+def test_strategy_returns_only_user_facing_text_blocks():
+    response = DummyLLM([
+        {"type": "text", "text": "internal", "thought": True},
+        {"type": "text", "text": "Offer a loyalty reward."},
+    ])
+    assert generate_strategy(response, "prompt") == "Offer a loyalty reward."

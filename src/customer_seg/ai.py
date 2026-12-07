@@ -77,7 +77,7 @@ def generate_strategy(llm: Any, prompt: str) -> str:
         content = "\n".join(
             block if isinstance(block, str) else block["text"]
             for block in content
-            if isinstance(block, str) or (isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str))
+            if isinstance(block, str) or (isinstance(block, dict) and block.get("type") == "text" and block.get("thought") is not True and isinstance(block.get("text"), str))
         )
     if not isinstance(content, str) or not content.strip():
         raise AIServiceError("LLM response did not contain nonempty text")
