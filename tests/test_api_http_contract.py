@@ -70,3 +70,15 @@ def test_http_unknown_paths_do_not_report_health_or_run_prediction(monkeypatch):
         assert response.status == 200
         response.read()
         connection.close()
+
+
+@pytest.mark.parametrize("constant", ["Infinity", "-Infinity", "NaN"])
+def test_nonstandard_json_constants_rejected_even_in_extra_fields(constant):
+    with serving() as port:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        body = '{"recency":1,"frequency":2,"monetary":3,"extra":' + constant + '}'
+        connection.request("POST", "/api/predict", body, {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        assert response.status == 400
+        assert "Invalid JSON constant" in json.loads(response.read())["error"]
+        connection.close()

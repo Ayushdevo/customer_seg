@@ -103,6 +103,10 @@ def predict(payload: dict) -> dict:
     return result
 
 
+def _invalid_json_constant(value):
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
 def _unique_json_object(pairs):
     result = {}
     for key, value in pairs:
@@ -141,7 +145,7 @@ class handler(BaseHTTPRequestHandler):
             if len(body) != size:
                 return self.respond(400, {"error": "Incomplete JSON request body"})
             try:
-                payload = json.loads(body, object_pairs_hook=_unique_json_object)
+                payload = json.loads(body, object_pairs_hook=_unique_json_object, parse_constant=_invalid_json_constant)
             except RecursionError:
                 return self.respond(400, {"error": "JSON request body is nested too deeply"})
             result = predict(payload)
