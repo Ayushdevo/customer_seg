@@ -151,8 +151,15 @@ class handler(BaseHTTPRequestHandler):
         if media_type != "application/json":
             return self.respond(415, {"error": "Content-Type must be application/json"})
         try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if size <= 0 or size > 8192:
+            length = self.headers.get("Content-Length")
+            if length is None:
+                return self.respond(411, {"error": "Content-Length is required"})
+            if not re.fullmatch(r"[0-9]+", length):
+                return self.respond(400, {"error": "Invalid Content-Length"})
+            size = int(length)
+            if size == 0:
+                return self.respond(400, {"error": "JSON request body is empty"})
+            if size > 8192:
                 return self.respond(413, {"error": "Request must contain at most 8 KB of JSON"})
             body = self.rfile.read(size)
             if len(body) != size:

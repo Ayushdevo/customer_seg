@@ -115,3 +115,23 @@ def test_json_overflow_rejected_before_inference(monkeypatch, number):
         assert response.status == 400
         assert "finite floating-point range" in json.loads(response.read())["error"]
         connection.close()
+
+
+@pytest.mark.parametrize(("length", "status", "error"), [
+    (None, 411, "Content-Length is required"),
+    ("-1", 400, "Invalid Content-Length"),
+    ("0", 400, "JSON request body is empty"),
+    ("8193", 413, "Request must contain at most 8 KB of JSON"),
+])
+def test_http_reports_request_length_problems_separately(length, status, error):
+    with serving() as port:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        connection.putrequest("POST", "/api/predict")
+        connection.putheader("Content-Type", "application/json")
+        if length is not None:
+            connection.putheader("Content-Length", length)
+        connection.endheaders()
+        response = connection.getresponse()
+        assert response.status == status
+        assert json.loads(response.read())["error"] == error
+        connection.close()
