@@ -99,3 +99,19 @@ def test_invalid_model_output_is_a_service_failure(monkeypatch):
         assert response.status == 503
         assert "internal model detail" not in response.read().decode()
         connection.close()
+
+
+@pytest.mark.parametrize("number", ["1e999", "-1e999"])
+def test_json_overflow_rejected_before_inference(monkeypatch, number):
+    def must_not_predict(_):
+        pytest.fail("Nonfinite values must not reach inference")
+
+    monkeypatch.setattr(endpoint, "predict", must_not_predict)
+    with serving() as port:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        body = '{"recency":1,"frequency":2,"monetary":3,"extra":' + number + '}'
+        connection.request("POST", "/api/predict", body, {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        assert response.status == 400
+        assert "finite floating-point range" in json.loads(response.read())["error"]
+        connection.close()

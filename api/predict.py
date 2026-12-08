@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import math
 import re
 import sys
 from functools import lru_cache
@@ -112,6 +113,13 @@ def _invalid_json_constant(value):
     raise ValueError(f"Invalid JSON constant: {value}")
 
 
+def _finite_json_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("JSON number is outside the finite floating-point range")
+    return number
+
+
 def _unique_json_object(pairs):
     result = {}
     for key, value in pairs:
@@ -150,7 +158,10 @@ class handler(BaseHTTPRequestHandler):
             if len(body) != size:
                 return self.respond(400, {"error": "Incomplete JSON request body"})
             try:
-                payload = json.loads(body, object_pairs_hook=_unique_json_object, parse_constant=_invalid_json_constant)
+                payload = json.loads(
+                    body, object_pairs_hook=_unique_json_object,
+                    parse_constant=_invalid_json_constant, parse_float=_finite_json_float,
+                )
             except RecursionError:
                 return self.respond(400, {"error": "JSON request body is nested too deeply"})
             result = predict(payload)
