@@ -151,3 +151,5 @@ Use a CSV with `Recency`, `Frequency`, and `Monetary` columns. The output includ
 The `--output` flag refuses to overwrite existing files. Omit it to stream the result to standard output.
 
 Use `--summary` for a JSON count by segment, including empty clusters, without emitting row-level predictions.
+
+Batch input defaults to raw RFM values: the batch CLI applies `log1p` before the bundled scaler. This reproduces all cluster IDs in the checked-in example. Choose `--transform none` only for already transformed inputs or custom artifacts trained in raw-feature space.

@@ -6,12 +6,19 @@ from collections import Counter
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from .loaders import LoaderError, load_data, load_models
 from .predict import CLUSTER_LABELS, RFM_COLUMNS, predict_customer_clusters
 
 
-def batch_predictions(csv_path, model, scaler):
+def batch_predictions(csv_path, model, scaler, *, transform="log1p"):
     features = load_data(csv_path).loc[:, list(RFM_COLUMNS)]
+    if transform == "log1p":
+        # The bundled scaler was fitted in log1p space, not on raw currency or counts.
+        features = np.log1p(features)
+    elif transform != "none":
+        raise ValueError("Unsupported feature transform")
     rows = features.itertuples(index=False, name=None)
     return predict_customer_clusters(model, scaler, rows)
 
@@ -30,10 +37,12 @@ def main(argv=None):
     parser.add_argument("--scaler", default="models/rfm_scaler.pkl", help="Trusted fitted scaler")
     parser.add_argument("--output", type=Path, help="Write to a new file instead of standard output")
     parser.add_argument("--summary", action="store_true", help="Write aggregate cluster counts instead of row-level output")
+    parser.add_argument("--transform", choices=("log1p", "none"), default="log1p",
+                        help="Use none only for already transformed data or a raw-feature scaler")
     args = parser.parse_args(argv)
     try:
         model, scaler = load_models(args.model, args.scaler)
-        clusters = batch_predictions(args.input_csv, model, scaler)
+        clusters = batch_predictions(args.input_csv, model, scaler, transform=args.transform)
     except (LoaderError, ValueError) as exc:
         parser.error(str(exc))
     def write(stream):
