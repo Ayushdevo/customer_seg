@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 
 import numpy as np
@@ -40,11 +41,16 @@ def load_data(data_path: str | Path = "data/clustered_rfm_data.csv") -> pd.DataF
     if not data_path.is_file():
         raise LoaderError(f"Data file not found or is not a regular file: {data_path}")
 
-    try:
-        data = pd.read_csv(data_path)
-    except (OSError, UnicodeError, ValueError, pd.errors.ParserError) as exc:
-        raise LoaderError("Unable to read customer CSV") from exc
     required = ["Recency", "Frequency", "Monetary"]
+    try:
+        with data_path.open(encoding="utf-8-sig", newline="") as stream:
+            header = next((row for row in csv.reader(stream) if row and any(cell.strip() for cell in row)), [])
+            if any(header.count(column) > 1 for column in required):
+                raise LoaderError("Customer CSV contains duplicate RFM columns")
+            stream.seek(0)
+            data = pd.read_csv(stream)
+    except (OSError, UnicodeError, ValueError, pd.errors.ParserError, csv.Error) as exc:
+        raise LoaderError("Unable to read customer CSV") from exc
     if data.empty or not set(required).issubset(data.columns):
         raise LoaderError("Customer CSV must contain rows and Recency, Frequency, Monetary columns")
     try:

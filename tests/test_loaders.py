@@ -27,3 +27,10 @@ def test_directories_are_rejected_before_reading_artifacts(tmp_path):
         load_models(tmp_path, tmp_path / "scaler.pkl")
     with pytest.raises(LoaderError, match="Data file not found"):
         load_data(tmp_path)
+
+
+def test_duplicate_rfm_column_is_not_renamed_silently(tmp_path):
+    path = tmp_path / "duplicate.csv"
+    path.write_text('\ufeff\n"Recency",Frequency,Monetary,Recency\n10,2,30,80\n', encoding="utf-8")
+    with pytest.raises(LoaderError, match="duplicate RFM"):
+        load_data(path)
