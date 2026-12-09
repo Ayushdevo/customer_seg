@@ -8,7 +8,7 @@ from .loaders import LoaderError, load_models
 
 
 def build_argument_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Customer segmentation CLI")
+    parser = argparse.ArgumentParser(description="Customer segmentation CLI", allow_abbrev=False)
     parser.add_argument("--recency", type=float, required=True, help="Days since the customer's last purchase")
     parser.add_argument("--frequency", type=float, required=True, help="Total number of purchases")
     parser.add_argument("--monetary", type=float, required=True, help="Total spend in USD")
