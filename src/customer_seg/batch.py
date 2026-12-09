@@ -1,6 +1,8 @@
 """Predict segments from a local RFM CSV without echoing customer fields."""
 import argparse
 import csv
+import json
+from collections import Counter
 import sys
 from pathlib import Path
 
@@ -26,19 +28,30 @@ def main(argv=None):
     parser.add_argument("input_csv", type=Path)
     parser.add_argument("--model", default="models/kmeans_model.pkl", help="Trusted fitted model")
     parser.add_argument("--scaler", default="models/rfm_scaler.pkl", help="Trusted fitted scaler")
-    parser.add_argument("--output", type=Path, help="Write to a new CSV instead of standard output")
+    parser.add_argument("--output", type=Path, help="Write to a new file instead of standard output")
+    parser.add_argument("--summary", action="store_true", help="Write aggregate cluster counts instead of row-level output")
     args = parser.parse_args(argv)
     try:
         model, scaler = load_models(args.model, args.scaler)
         clusters = batch_predictions(args.input_csv, model, scaler)
     except (LoaderError, ValueError) as exc:
         parser.error(str(exc))
+    def write(stream):
+        if args.summary:
+            counts = Counter(clusters)
+            summary = {"rows": len(clusters), "clusters": [
+                {"cluster": c, "label": label, "count": counts[c]} for c, label in CLUSTER_LABELS.items()
+            ]}
+            stream.write(json.dumps(summary, indent=2) + "\n")
+        else:
+            write_results(stream, clusters)
+
     if args.output is None:
-        write_results(sys.stdout, clusters)
+        write(sys.stdout)
     else:
         try:
             with args.output.open("x", encoding="utf-8", newline="") as stream:
-                write_results(stream, clusters)
+                write(stream)
         except OSError as exc:
             parser.error(f"Unable to create output: {exc}")
     return 0

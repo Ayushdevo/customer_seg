@@ -37,3 +37,15 @@ def test_batch_output_never_overwrites_existing_file(tmp_path, monkeypatch, caps
     fresh = tmp_path / "fresh.csv"
     assert batch.main(["input.csv", "--output", str(fresh)]) == 0
     assert fresh.read_text().splitlines()[0] == "input_row,cluster,label"
+
+
+def test_summary_includes_empty_clusters_and_no_row_level_output(monkeypatch, capsys):
+    import json
+
+    monkeypatch.setattr(batch, "load_models", lambda *args: (None, None))
+    monkeypatch.setattr(batch, "batch_predictions", lambda *args: [0, 2, 0])
+    assert batch.main(["input.csv", "--summary"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["rows"] == 3
+    assert [item["count"] for item in result["clusters"]] == [2, 0, 1]
+    assert "input_row" not in result
