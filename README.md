@@ -139,3 +139,11 @@ A successful response includes `cluster`, `label`, and `profile`. With `generate
 Vercel now uses `public/index.html` for the website and `api/predict.py` for the Python Function. The original Streamlit application was moved to `streamlit_dashboard.py` so it will not be auto-detected as an unrelated Function. Production API dependencies are deliberately smaller than the dashboard dependencies; the Docker image installs the `dashboard` extra.
 
 Vercel's Python build should use Python 3.12. Leave the Root Directory as the repository root, Framework Preset as **Other**, and do not override Output Directory or Build Command. Deploy the latest `main` commit and inspect **Vercel build logs**, not only GitHub Actions, if it fails.
+
+### Score an RFM CSV locally
+
+```sh
+python -m customer_seg.batch data/clustered_rfm_data.csv > predictions.csv
+```
+
+Use a CSV with `Recency`, `Frequency`, and `Monetary` columns. The output includes the 1-based data row, cluster ID, and cluster label. It does not copy customer identifiers or other input columns. Start from the project root with the package installed and its trusted fitted artifacts available.
