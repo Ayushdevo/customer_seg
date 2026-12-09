@@ -143,7 +143,9 @@ Vercel's Python build should use Python 3.12. Leave the Root Directory as the re
 ### Score an RFM CSV locally
 
 ```sh
-python -m customer_seg.batch data/clustered_rfm_data.csv > predictions.csv
+python -m customer_seg.batch data/clustered_rfm_data.csv --output predictions.csv
 ```
 
 Use a CSV with `Recency`, `Frequency`, and `Monetary` columns. The output includes the 1-based data row, cluster ID, and cluster label. It does not copy customer identifiers or other input columns. Start from the project root with the package installed and its trusted fitted artifacts available.
+
+The `--output` flag refuses to overwrite existing files. Omit it to stream the result to standard output.

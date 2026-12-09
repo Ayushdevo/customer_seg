@@ -26,13 +26,21 @@ def main(argv=None):
     parser.add_argument("input_csv", type=Path)
     parser.add_argument("--model", default="models/kmeans_model.pkl", help="Trusted fitted model")
     parser.add_argument("--scaler", default="models/rfm_scaler.pkl", help="Trusted fitted scaler")
+    parser.add_argument("--output", type=Path, help="Write to a new CSV instead of standard output")
     args = parser.parse_args(argv)
     try:
         model, scaler = load_models(args.model, args.scaler)
         clusters = batch_predictions(args.input_csv, model, scaler)
     except (LoaderError, ValueError) as exc:
         parser.error(str(exc))
-    write_results(sys.stdout, clusters)
+    if args.output is None:
+        write_results(sys.stdout, clusters)
+    else:
+        try:
+            with args.output.open("x", encoding="utf-8", newline="") as stream:
+                write_results(stream, clusters)
+        except OSError as exc:
+            parser.error(f"Unable to create output: {exc}")
     return 0
 
 

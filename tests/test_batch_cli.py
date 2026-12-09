@@ -21,3 +21,19 @@ def test_batch_cli_exports_rows_but_does_not_copy_customer_identifiers(tmp_path,
     assert "PRIVATE" not in output
     rows = list(csv.DictReader(StringIO(output)))
     assert [(r["input_row"], r["cluster"]) for r in rows] == [("1", "1"), ("2", "0")]
+
+
+def test_batch_output_never_overwrites_existing_file(tmp_path, monkeypatch, capsys):
+    import pytest
+
+    target = tmp_path / "existing.csv"
+    target.write_text("keep me")
+    monkeypatch.setattr(batch, "load_models", lambda *args: (None, None))
+    monkeypatch.setattr(batch, "batch_predictions", lambda *args: [0])
+    with pytest.raises(SystemExit, match="2"):
+        batch.main(["input.csv", "--output", str(target)])
+    assert target.read_text() == "keep me"
+    assert "Unable to create output" in capsys.readouterr().err
+    fresh = tmp_path / "fresh.csv"
+    assert batch.main(["input.csv", "--output", str(fresh)]) == 0
+    assert fresh.read_text().splitlines()[0] == "input_row,cluster,label"
