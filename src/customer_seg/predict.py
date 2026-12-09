@@ -33,27 +33,46 @@ def validate_numeric_input(value: float, name: str, minimum: float = 0.0) -> flo
     return value
 
 
-def predict_customer_cluster(model, scaler, recency: float, frequency: float, monetary: float) -> int:
-    recency = validate_numeric_input(recency, "Recency", minimum=0.0)
-    frequency = validate_numeric_input(frequency, "Frequency", minimum=0.0)
-    monetary = validate_numeric_input(monetary, "Monetary", minimum=0.0)
+RFM_COLUMNS = ("Recency", "Frequency", "Monetary")
 
-    features = {"Recency": recency, "Frequency": frequency, "Monetary": monetary}
+
+def predict_customer_cluster(model, scaler, recency: float, frequency: float, monetary: float) -> int:
+    return predict_customer_clusters(model, scaler, [(recency, frequency, monetary)])[0]
+
+
+def predict_customer_clusters(model, scaler, rows) -> list[int]:
+    """Validate all RFM rows, then call each fitted estimator once in row order."""
+    validated = []
+    for row_number, row in enumerate(rows, start=1):
+        try:
+            if len(row) != len(RFM_COLUMNS):
+                raise ValueError("expected three RFM features")
+            validated.append([validate_numeric_input(value, name)
+                              for name, value in zip(RFM_COLUMNS, row)])
+        except (ValueError, TypeError) as exc:
+            raise ValueError(f"Row {row_number}: {exc}") from exc
+    if not validated:
+        return []
     if hasattr(scaler, "feature_names_in_"):
         names = list(scaler.feature_names_in_)
-        if len(names) != 3 or set(names) != set(features):
+        if len(names) != 3 or set(names) != set(RFM_COLUMNS):
             raise ValueError("Scaler feature names must be Recency, Frequency, and Monetary")
-        input_data = pd.DataFrame([[features[name] for name in names]], columns=names)
+        input_data = pd.DataFrame(validated, columns=list(RFM_COLUMNS))[names]
     else:
-        input_data = np.array([[recency, frequency, monetary]])
+        input_data = np.asarray(validated)
     scaled_data = np.asarray(scaler.transform(input_data))
     numeric = scaled_data.dtype.kind in "iuf"
-    if scaled_data.shape != (1, 3) or not numeric or not np.isfinite(scaled_data).all():
-        raise ValueError("Scaler must return one row of three finite numeric features")
+    if scaled_data.shape != (len(validated), 3) or not numeric or not np.isfinite(scaled_data).all():
+        if len(validated) == 1:
+            raise ValueError("Scaler must return one row of three finite numeric features")
+        raise ValueError("Scaler must return three finite numeric features per input row")
     predictions = np.asarray(model.predict(scaled_data))
-    if predictions.shape != (1,):
-        raise ValueError("Model must return exactly one cluster label")
-    label = predictions[0]
+    if predictions.shape != (len(validated),):
+        raise ValueError("Model must return exactly one cluster label per input row")
+    return [_validated_label(label) for label in predictions]
+
+
+def _validated_label(label) -> int:
     if isinstance(label, (bool, np.bool_)) or not isinstance(label, Real):
         raise ValueError("Model cluster label must be a finite integer")
     if not isinstance(label, Integral) and (not math.isfinite(label) or label != int(label)):
