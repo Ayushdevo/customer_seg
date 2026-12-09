@@ -20,3 +20,10 @@ def test_load_data_invalid_utf8_raises_loader_error(tmp_path):
 
     with pytest.raises(LoaderError, match="Unable to read customer CSV"):
         load_data(corrupt_csv)
+
+
+def test_directories_are_rejected_before_reading_artifacts(tmp_path):
+    with pytest.raises(LoaderError, match="Model file not found"):
+        load_models(tmp_path, tmp_path / "scaler.pkl")
+    with pytest.raises(LoaderError, match="Data file not found"):
+        load_data(tmp_path)

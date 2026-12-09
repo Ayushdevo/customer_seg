@@ -18,9 +18,9 @@ def load_models(
     model_path = Path(model_path)
     scaler_path = Path(scaler_path)
 
-    if not model_path.exists():
+    if not model_path.is_file():
         raise LoaderError(f"Model file not found: {model_path}")
-    if not scaler_path.exists():
+    if not scaler_path.is_file():
         raise LoaderError(f"Scaler file not found: {scaler_path}")
 
     try:
@@ -37,8 +37,8 @@ def load_models(
 
 def load_data(data_path: str | Path = "data/clustered_rfm_data.csv") -> pd.DataFrame:
     data_path = Path(data_path)
-    if not data_path.exists():
-        raise LoaderError(f"Data file not found: {data_path}")
+    if not data_path.is_file():
+        raise LoaderError(f"Data file not found or is not a regular file: {data_path}")
 
     try:
         data = pd.read_csv(data_path)
