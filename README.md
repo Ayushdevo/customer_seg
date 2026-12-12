@@ -153,3 +153,5 @@ The `--output` flag refuses to overwrite existing files. Omit it to stream the r
 Use `--summary` for a JSON count by segment, including empty clusters, without emitting row-level predictions.
 
 Batch input defaults to raw RFM values: the batch CLI applies `log1p` before the bundled scaler. This reproduces all cluster IDs in the checked-in example. Choose `--transform none` only for already transformed inputs or custom artifacts trained in raw-feature space.
+
+The dashboard, prediction endpoint, and both CLI modes accept raw RFM values and apply the same training-time transform. Both CLI modes offer `--transform none` for already transformed values or a custom scaler fitted on raw features.

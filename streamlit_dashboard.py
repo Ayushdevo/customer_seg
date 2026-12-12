@@ -60,7 +60,9 @@ with st.sidebar:
 
 if predict_btn:
     try:
-        predicted_cluster = predict_customer_cluster(kmeans_model, scaler, recency, frequency, monetary)
+        predicted_cluster = predict_customer_cluster(
+            kmeans_model, scaler, recency, frequency, monetary, transform="log1p"
+        )
     except ValueError as error:
         st.error(str(error))
     else:
