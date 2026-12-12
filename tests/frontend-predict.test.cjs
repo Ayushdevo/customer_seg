@@ -32,3 +32,15 @@ test('dashboard handles malformed or missing result data and restores the submit
     assert.equal(f.element('results').style.display, 'none');
   }
 });
+
+test('blank numeric inputs cannot accidentally become zero-valued predictions', async () => {
+  const f = fixture({ok:true, status:200, json:async()=>({label:'The VIPs', profile:'Profile'})});
+  f.element('recency').value = '';
+  await f.submit();
+  assert.match(f.element('status').textContent, /nonnegative number/);
+  assert.equal(f.payload(), undefined);
+  f.element('recency').value = '0';
+  await f.submit();
+  assert.equal(f.payload().recency, 0);
+  assert.equal(f.element('label').textContent, 'The VIPs');
+});
