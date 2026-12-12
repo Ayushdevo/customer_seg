@@ -51,10 +51,17 @@ def main(argv=None):
     if args.output is None:
         write(sys.stdout)
     else:
+        created = False
         try:
             with args.output.open("x", encoding="utf-8", newline="") as stream:
+                created = True
                 write(stream)
         except OSError as exc:
+            if created:
+                try:
+                    args.output.unlink()
+                except OSError as cleanup_error:
+                    parser.error(f"Unable to write output; partial file could not be removed: {cleanup_error}")
             parser.error(f"Unable to create output: {exc}")
     return 0
 

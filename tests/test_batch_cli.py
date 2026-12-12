@@ -78,3 +78,19 @@ def test_transform_none_passes_unmodified_features(tmp_path):
             return [0]
 
     assert batch.batch_predictions(path, Model(), Scaler(), transform="none") == [0]
+
+
+def test_batch_removes_only_the_partial_file_it_created(tmp_path, monkeypatch, capsys):
+    import pytest
+
+    output = tmp_path / "partial.csv"
+    monkeypatch.setattr(batch, "load_models", lambda *args: (None, None))
+    monkeypatch.setattr(batch, "batch_predictions", lambda *args, **kwargs: [0])
+    def broken(stream, clusters):
+        stream.write("incomplete")
+        raise OSError("disk full")
+    monkeypatch.setattr(batch, "write_results", broken)
+    with pytest.raises(SystemExit):
+        batch.main(["input.csv", "--output", str(output)])
+    assert "disk full" in capsys.readouterr().err
+    assert not output.exists()
