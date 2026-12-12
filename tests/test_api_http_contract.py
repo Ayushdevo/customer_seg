@@ -87,7 +87,7 @@ def test_nonstandard_json_constants_rejected_even_in_extra_fields(constant):
 def test_invalid_model_output_is_a_service_failure(monkeypatch):
     monkeypatch.setattr(endpoint, "models", lambda: (None, None))
 
-    def broken(*args):
+    def broken(*args, **kwargs):
         raise ValueError("internal model detail")
 
     monkeypatch.setattr(endpoint, "predict_customer_cluster", broken)

@@ -47,3 +47,17 @@ def test_missing_secret_does_not_block_prediction(monkeypatch):
     result = endpoint.predict({"recency": 10, "frequency": 2, "monetary": 45, "generate_strategy": True})
     assert result["strategy"] is None
     assert result["strategy_status"] == "not_configured"
+
+
+def test_bundled_endpoint_reproduces_each_example_segment():
+    import csv
+
+    fixture = API.parent.parent / "data/clustered_rfm_data.csv"
+    samples = {}
+    with fixture.open(newline="", encoding="utf-8") as stream:
+        for row in csv.DictReader(stream):
+            samples.setdefault(int(row["Cluster"]), row)
+    assert len(samples) == 3
+    for cluster, row in samples.items():
+        result = endpoint.predict({k: float(row[k.title()]) for k in ("recency", "frequency", "monetary")})
+        assert result["cluster"] == cluster
