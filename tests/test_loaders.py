@@ -34,3 +34,19 @@ def test_duplicate_rfm_column_is_not_renamed_silently(tmp_path):
     path.write_text('\ufeff\n"Recency",Frequency,Monetary,Recency\n10,2,30,80\n', encoding="utf-8")
     with pytest.raises(LoaderError, match="duplicate RFM"):
         load_data(path)
+
+
+@pytest.mark.parametrize("row", ["1,2,3,4", "1,2"])
+def test_ragged_input_cannot_shift_rfm_values_or_create_an_index(tmp_path, row):
+    path = tmp_path / "customer.csv"
+    path.write_text(f"Recency,Frequency,Monetary\n{row}\n", encoding="utf-8")
+    with pytest.raises(LoaderError, match="line 2.*header width"):
+        load_data(path)
+
+
+def test_quoted_extra_column_can_contain_a_newline(tmp_path):
+    path = tmp_path / "customer.csv"
+    path.write_text('Recency,Frequency,Monetary,Notes\n1,2,3,"line one\nline two"\n', encoding="utf-8")
+    data = load_data(path)
+    assert data.loc[0, "Notes"] == "line one\nline two"
+    assert data.loc[0, "Monetary"] == 3

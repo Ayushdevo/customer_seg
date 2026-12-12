@@ -44,9 +44,15 @@ def load_data(data_path: str | Path = "data/clustered_rfm_data.csv") -> pd.DataF
     required = ["Recency", "Frequency", "Monetary"]
     try:
         with data_path.open(encoding="utf-8-sig", newline="") as stream:
-            header = next((row for row in csv.reader(stream) if row and any(cell.strip() for cell in row)), [])
+            rows = csv.reader(stream, strict=True)
+            header = next((row for row in rows if row and any(cell.strip() for cell in row)), [])
             if any(header.count(column) > 1 for column in required):
                 raise LoaderError("Customer CSV contains duplicate RFM columns")
+            for row in rows:
+                if not row or (len(row) == 1 and not row[0].strip()):
+                    continue
+                if len(row) != len(header):
+                    raise LoaderError(f"Customer CSV row ending at line {rows.line_num} does not match the header width")
             stream.seek(0)
             data = pd.read_csv(stream)
     except (OSError, UnicodeError, ValueError, pd.errors.ParserError, csv.Error) as exc:
