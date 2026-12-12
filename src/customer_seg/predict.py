@@ -36,12 +36,16 @@ def validate_numeric_input(value: float, name: str, minimum: float = 0.0) -> flo
 RFM_COLUMNS = ("Recency", "Frequency", "Monetary")
 
 
-def predict_customer_cluster(model, scaler, recency: float, frequency: float, monetary: float) -> int:
-    return predict_customer_clusters(model, scaler, [(recency, frequency, monetary)])[0]
+def predict_customer_cluster(model, scaler, recency: float, frequency: float, monetary: float, *,
+                             transform: str = "none") -> int:
+    return predict_customer_clusters(model, scaler, [(recency, frequency, monetary)],
+                                     transform=transform)[0]
 
 
-def predict_customer_clusters(model, scaler, rows) -> list[int]:
+def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -> list[int]:
     """Validate all RFM rows, then call each fitted estimator once in row order."""
+    if transform not in ("none", "log1p"):
+        raise ValueError("Unsupported feature transform")
     validated = []
     for row_number, row in enumerate(rows, start=1):
         try:
@@ -53,13 +57,16 @@ def predict_customer_clusters(model, scaler, rows) -> list[int]:
             raise ValueError(f"Row {row_number}: {exc}") from exc
     if not validated:
         return []
+    features = np.asarray(validated, dtype=float)
+    if transform == "log1p":
+        features = np.log1p(features)
     if hasattr(scaler, "feature_names_in_"):
         names = list(scaler.feature_names_in_)
         if len(names) != 3 or set(names) != set(RFM_COLUMNS):
             raise ValueError("Scaler feature names must be Recency, Frequency, and Monetary")
-        input_data = pd.DataFrame(validated, columns=list(RFM_COLUMNS))[names]
+        input_data = pd.DataFrame(features, columns=list(RFM_COLUMNS))[names]
     else:
-        input_data = np.asarray(validated)
+        input_data = features
     scaled_data = np.asarray(scaler.transform(input_data))
     numeric = scaled_data.dtype.kind in "iuf"
     if scaled_data.shape != (len(validated), 3) or not numeric or not np.isfinite(scaled_data).all():

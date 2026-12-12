@@ -6,21 +6,14 @@ from collections import Counter
 import sys
 from pathlib import Path
 
-import numpy as np
-
 from .loaders import LoaderError, load_data, load_models
 from .predict import CLUSTER_LABELS, RFM_COLUMNS, predict_customer_clusters
 
 
 def batch_predictions(csv_path, model, scaler, *, transform="log1p"):
     features = load_data(csv_path).loc[:, list(RFM_COLUMNS)]
-    if transform == "log1p":
-        # The bundled scaler was fitted in log1p space, not on raw currency or counts.
-        features = np.log1p(features)
-    elif transform != "none":
-        raise ValueError("Unsupported feature transform")
     rows = features.itertuples(index=False, name=None)
-    return predict_customer_clusters(model, scaler, rows)
+    return predict_customer_clusters(model, scaler, rows, transform=transform)
 
 
 def write_results(stream, clusters):

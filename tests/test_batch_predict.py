@@ -32,3 +32,20 @@ def test_invalid_row_stops_before_using_estimators():
     with pytest.raises(ValueError, match="Row 2: Frequency"):
         predict_customer_clusters(None, None, [(1, 2, 3), (1, float("nan"), 3)])
     assert predict_customer_clusters(None, None, []) == []
+
+
+def test_log_transform_validates_raw_input_before_scaling():
+    import math
+
+    class Scaler:
+        def transform(self, features):
+            assert features.tolist() == [[0, math.log(2), math.log(4)]]
+            return features
+
+    class Model:
+        def predict(self, features):
+            return [2]
+
+    assert predict_customer_clusters(Model(), Scaler(), [(0, 1, 3)], transform="log1p") == [2]
+    with pytest.raises(ValueError, match="Monetary must be at least"):
+        predict_customer_clusters(None, None, [(0, 1, -1)], transform="log1p")
