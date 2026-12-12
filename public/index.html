@@ -60,8 +60,16 @@
     const payload={recency:Number(document.getElementById('recency').value),frequency:Number(document.getElementById('frequency').value),monetary:Number(document.getElementById('monetary').value),generate_strategy:document.getElementById('ai').checked};
     try{
       const response=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:request.signal});
-      const data=await response.json();
-      if(!response.ok)throw new Error(data.error||'Prediction failed');
+      let data;
+      try {
+        data=await response.json();
+      } catch {
+        throw new Error(`The prediction service returned an unreadable response (HTTP ${response.status}).`);
+      }
+      if(!response.ok)throw new Error(typeof data?.error==='string'&&data.error.trim()
+        ?data.error:`Prediction failed (HTTP ${response.status}).`);
+      if(typeof data?.label!=='string'||!data.label.trim()||typeof data.profile!=='string')
+        throw new Error('The prediction service did not return a usable segment.');
       document.getElementById('label').textContent=data.label;
       document.getElementById('profile').textContent=data.profile;
       const aiSection=document.getElementById('strategy-section');
