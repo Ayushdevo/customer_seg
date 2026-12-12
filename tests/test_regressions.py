@@ -127,7 +127,7 @@ def test_invalid_provider_configuration_fails_before_network(kwargs):
 def test_cli_success_returns_zero_for_every_segment(monkeypatch, capsys):
     from customer_seg import cli
     monkeypatch.setattr(cli, 'load_models', lambda *args: (None, None))
-    monkeypatch.setattr(cli, 'predict_customer_cluster', lambda *args: 2)
+    monkeypatch.setattr(cli, 'predict_customer_cluster', lambda *args, **kwargs: 2)
     assert cli.run_cli(['--recency','1','--frequency','2','--monetary','3']) == 0
     assert 'Cluster 2' in capsys.readouterr().out
 
@@ -150,6 +150,6 @@ def test_cli_json_output_can_be_consumed_by_scripts(monkeypatch, capsys):
     import json
     from customer_seg import cli
     monkeypatch.setattr(cli, 'load_models', lambda *args: (None, None))
-    monkeypatch.setattr(cli, 'predict_customer_cluster', lambda *args: 1)
+    monkeypatch.setattr(cli, 'predict_customer_cluster', lambda *args, **kwargs: 1)
     assert cli.run_cli(['--recency','1','--frequency','2','--monetary','3','--json']) == 0
     assert json.loads(capsys.readouterr().out) == {'cluster':1, 'label':'Churn Risk'}

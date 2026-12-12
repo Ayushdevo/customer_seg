@@ -14,6 +14,8 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument("--monetary", type=float, required=True, help="Total spend in USD")
     parser.add_argument("--model", default="models/kmeans_model.pkl", help="Trusted fitted model artifact")
     parser.add_argument("--scaler", default="models/rfm_scaler.pkl", help="Trusted fitted RFM scaler")
+    parser.add_argument("--transform", choices=("log1p", "none"), default="log1p",
+                        help="Use none for already transformed inputs or a raw-feature scaler")
     parser.add_argument("--json", action="store_true", help="Print machine-readable prediction JSON")
     return parser
 
@@ -29,7 +31,7 @@ def run_cli(argv: list[str] | None = None) -> int:
             validate_numeric_input(args.monetary, "Monetary"),
         )
         model, scaler = load_models(args.model, args.scaler)
-        cluster = predict_customer_cluster(model, scaler, *values)
+        cluster = predict_customer_cluster(model, scaler, *values, transform=args.transform)
     except (LoaderError, ValueError) as exc:
         parser.error(str(exc))
     if args.json:
