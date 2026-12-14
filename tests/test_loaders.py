@@ -50,3 +50,18 @@ def test_quoted_extra_column_can_contain_a_newline(tmp_path):
     data = load_data(path)
     assert data.loc[0, "Notes"] == "line one\nline two"
     assert data.loc[0, "Monetary"] == 3
+
+
+@pytest.mark.parametrize("row", ["1\x00garbage,2,3", '"1\x00garbage",2,3'])
+def test_embedded_nul_cannot_turn_a_malformed_rfm_field_into_a_number(tmp_path, row):
+    path = tmp_path / "customer.csv"
+    path.write_text(f"Recency,Frequency,Monetary\n{row}\n", encoding="utf-8")
+    with pytest.raises(LoaderError, match="line 2.*NUL"):
+        load_data(path)
+
+
+def test_nul_in_header_cannot_alias_a_required_column(tmp_path):
+    path = tmp_path / "customer.csv"
+    path.write_text("Recency\x00 old,Frequency,Monetary\n1,2,3\n", encoding="utf-8")
+    with pytest.raises(LoaderError, match="header.*NUL"):
+        load_data(path)

@@ -46,11 +46,17 @@ def load_data(data_path: str | Path = "data/clustered_rfm_data.csv") -> pd.DataF
         with data_path.open(encoding="utf-8-sig", newline="") as stream:
             rows = csv.reader(stream, strict=True)
             header = next((row for row in rows if row and any(cell.strip() for cell in row)), [])
+            # Pandas' C parser can silently truncate a field at a NUL byte.
+            # Reject it before the CSV reaches either the dashboard or the CLI.
+            if any("\x00" in field for field in header):
+                raise LoaderError("Customer CSV header contains a NUL character")
             if any(header.count(column) > 1 for column in required):
                 raise LoaderError("Customer CSV contains duplicate RFM columns")
             for row in rows:
                 if not row or (len(row) == 1 and not row[0].strip()):
                     continue
+                if any("\x00" in field for field in row):
+                    raise LoaderError(f"Customer CSV row ending at line {rows.line_num} contains a NUL character")
                 if len(row) != len(header):
                     raise LoaderError(f"Customer CSV row ending at line {rows.line_num} does not match the header width")
             stream.seek(0)
