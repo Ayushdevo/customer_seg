@@ -49,3 +49,16 @@ def test_log_transform_validates_raw_input_before_scaling():
     assert predict_customer_clusters(Model(), Scaler(), [(0, 1, 3)], transform="log1p") == [2]
     with pytest.raises(ValueError, match="Monetary must be at least"):
         predict_customer_clusters(None, None, [(0, 1, -1)], transform="log1p")
+
+
+def test_mixed_boolean_labels_are_not_coerced_to_cluster_ids():
+    class Scaler:
+        def transform(self, features):
+            return features
+
+    class Model:
+        def predict(self, features):
+            return [0, True]
+
+    with pytest.raises(ValueError, match="finite integer"):
+        predict_customer_clusters(Model(), Scaler(), [(1, 2, 3), (4, 5, 6)])
