@@ -52,6 +52,8 @@ def load_data(data_path: str | Path = "data/clustered_rfm_data.csv") -> pd.DataF
                 raise LoaderError("Customer CSV header contains a NUL character")
             if any(header.count(column) > 1 for column in required):
                 raise LoaderError("Customer CSV contains duplicate RFM columns")
+            if len(set(header)) != len(header):
+                raise LoaderError("Customer CSV contains duplicate column names")
             for row in rows:
                 if not row or (len(row) == 1 and not row[0].strip()):
                     continue
@@ -75,3 +77,4 @@ def load_data(data_path: str | Path = "data/clustered_rfm_data.csv") -> pd.DataF
         raise LoaderError("RFM columns must contain finite nonnegative numbers") from exc
     data[required] = values
     return data
+
