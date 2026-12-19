@@ -73,7 +73,9 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
         if len(validated) == 1:
             raise ValueError("Scaler must return one row of three finite numeric features")
         raise ValueError("Scaler must return three finite numeric features per input row")
-    predictions = np.asarray(model.predict(scaled_data))
+    # Preserve individual label types: NumPy can coerce [True, 0] into
+    # integers and accidentally bypass the boolean-label check.
+    predictions = np.asarray(model.predict(scaled_data), dtype=object)
     if predictions.shape != (len(validated),):
         raise ValueError("Model must return exactly one cluster label per input row")
     return [_validated_label(label) for label in predictions]
@@ -88,3 +90,4 @@ def _validated_label(label) -> int:
     if cluster not in CLUSTER_LABELS:
         raise ValueError(f"Unknown cluster id returned by model: {cluster}")
     return cluster
+
