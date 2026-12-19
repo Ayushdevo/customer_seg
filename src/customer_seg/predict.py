@@ -67,7 +67,10 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
         input_data = pd.DataFrame(features, columns=list(RFM_COLUMNS))[names]
     else:
         input_data = features
-    scaled_data = np.asarray(scaler.transform(input_data))
+    try:
+        scaled_data = np.asarray(scaler.transform(input_data))
+    except Exception as exc:
+        raise ValueError("Scaler could not transform the validated RFM features") from exc
     numeric = scaled_data.dtype.kind in "iuf"
     if scaled_data.shape != (len(validated), 3) or not numeric or not np.isfinite(scaled_data).all():
         if len(validated) == 1:
@@ -75,7 +78,10 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
         raise ValueError("Scaler must return three finite numeric features per input row")
     # Preserve individual label types: NumPy can coerce [True, 0] into
     # integers and accidentally bypass the boolean-label check.
-    predictions = np.asarray(model.predict(scaled_data), dtype=object)
+    try:
+        predictions = np.asarray(model.predict(scaled_data), dtype=object)
+    except Exception as exc:
+        raise ValueError("Model could not predict clusters from validated features") from exc
     if predictions.shape != (len(validated),):
         raise ValueError("Model must return exactly one cluster label per input row")
     return [_validated_label(label) for label in predictions]
