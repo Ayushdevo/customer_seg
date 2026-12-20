@@ -74,11 +74,12 @@ def generate_strategy(llm: Any, prompt: str) -> str:
         raise AIServiceError("AI strategy generation failed; check provider access and retry") from exc
     content = getattr(response, "content", None)
     if isinstance(content, list):
-        content = "\n".join(
+        texts = (
             block if isinstance(block, str) else block["text"]
             for block in content
             if isinstance(block, str) or (isinstance(block, dict) and block.get("type") == "text" and block.get("thought") is not True and isinstance(block.get("text"), str))
         )
+        content = "\n".join(text.strip() for text in texts if text.strip())
     if not isinstance(content, str) or not content.strip():
         raise AIServiceError("LLM response did not contain nonempty text")
     return content.strip()
