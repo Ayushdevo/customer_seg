@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 from numbers import Integral, Real
+from collections.abc import Mapping
 
 import numpy as np
 import pandas as pd
@@ -49,7 +50,7 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
     validated = []
     for row_number, row in enumerate(rows, start=1):
         try:
-            if len(row) != len(RFM_COLUMNS):
+            if isinstance(row, (str, bytes, Mapping)) or len(row) != len(RFM_COLUMNS):
                 raise ValueError("expected three RFM features")
             validated.append([validate_numeric_input(value, name)
                               for name, value in zip(RFM_COLUMNS, row)])
