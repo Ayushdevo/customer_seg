@@ -76,7 +76,10 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
     else:
         input_data = features
     try:
-        scaled_data = np.asarray(scaler.transform(input_data))
+        raw_scaled = scaler.transform(input_data)
+        if np.ma.is_masked(raw_scaled):
+            raise ValueError("Scaler output contains masked features")
+        scaled_data = np.asarray(raw_scaled)
     except Exception as exc:
         raise ValueError("Scaler could not transform the validated RFM features") from exc
     numeric = scaled_data.dtype.kind in "iuf"
@@ -87,7 +90,10 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
     # Preserve individual label types: NumPy can coerce [True, 0] into
     # integers and accidentally bypass the boolean-label check.
     try:
-        predictions = np.asarray(model.predict(scaled_data), dtype=object)
+        raw_predictions = model.predict(scaled_data)
+        if np.ma.is_masked(raw_predictions):
+            raise ValueError("Model output contains masked cluster labels")
+        predictions = np.asarray(raw_predictions, dtype=object)
     except Exception as exc:
         raise ValueError("Model could not predict clusters from validated features") from exc
     if predictions.shape != (len(validated),):
