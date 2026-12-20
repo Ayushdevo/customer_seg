@@ -61,8 +61,15 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
     if transform == "log1p":
         features = np.log1p(features)
     if hasattr(scaler, "feature_names_in_"):
-        names = list(scaler.feature_names_in_)
-        if len(names) != 3 or set(names) != set(RFM_COLUMNS):
+        raw_names = scaler.feature_names_in_
+        if isinstance(raw_names, (str, bytes)):
+            raise ValueError("Scaler feature names must be Recency, Frequency, and Monetary")
+        try:
+            names = list(raw_names)
+        except TypeError as exc:
+            raise ValueError("Scaler feature names must be Recency, Frequency, and Monetary") from exc
+        if (len(names) != 3 or not all(isinstance(name, str) for name in names)
+                or set(names) != set(RFM_COLUMNS)):
             raise ValueError("Scaler feature names must be Recency, Frequency, and Monetary")
         input_data = pd.DataFrame(features, columns=list(RFM_COLUMNS))[names]
     else:
