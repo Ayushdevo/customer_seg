@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 from numbers import Integral, Real
-from collections.abc import Mapping
+from collections.abc import Mapping, Set
 
 import numpy as np
 import pandas as pd
@@ -50,7 +50,7 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
     validated = []
     for row_number, row in enumerate(rows, start=1):
         try:
-            if isinstance(row, (str, bytes, Mapping)) or len(row) != len(RFM_COLUMNS):
+            if isinstance(row, (str, bytes, Mapping, Set)) or np.ma.is_masked(row) or len(row) != len(RFM_COLUMNS):
                 raise ValueError("expected three RFM features")
             validated.append([validate_numeric_input(value, name)
                               for name, value in zip(RFM_COLUMNS, row)])
@@ -63,7 +63,7 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
         features = np.log1p(features)
     if hasattr(scaler, "feature_names_in_"):
         raw_names = scaler.feature_names_in_
-        if isinstance(raw_names, (str, bytes)):
+        if isinstance(raw_names, (str, bytes, Mapping, Set)) or np.ma.is_masked(raw_names):
             raise ValueError("Scaler feature names must be Recency, Frequency, and Monetary")
         try:
             names = list(raw_names)
