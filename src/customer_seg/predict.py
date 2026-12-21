@@ -79,6 +79,10 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
         raw_scaled = scaler.transform(input_data)
         if np.ma.is_masked(raw_scaled):
             raise ValueError("Scaler output contains masked features")
+        if isinstance(raw_scaled, (list, tuple)) and any(
+                isinstance(value, (bool, np.bool_))
+                for value in np.asarray(raw_scaled, dtype=object).flat):
+            raise ValueError("Scaler output contains boolean features")
         scaled_data = np.asarray(raw_scaled)
     except Exception as exc:
         raise ValueError("Scaler could not transform the validated RFM features") from exc
