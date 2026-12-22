@@ -61,6 +61,7 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
     features = np.asarray(validated, dtype=float)
     if transform == "log1p":
         features = np.log1p(features)
+    names = list(RFM_COLUMNS)
     if hasattr(scaler, "feature_names_in_"):
         raw_names = scaler.feature_names_in_
         if isinstance(raw_names, (str, bytes, Mapping, Set)) or np.ma.is_masked(raw_names):
@@ -91,6 +92,18 @@ def predict_customer_clusters(model, scaler, rows, *, transform: str = "none") -
         if len(validated) == 1:
             raise ValueError("Scaler must return one row of three finite numeric features")
         raise ValueError("Scaler must return three finite numeric features per input row")
+    model_names = getattr(model, "feature_names_in_", None)
+    if model_names is not None:
+        if isinstance(model_names, (str, bytes, Mapping, Set)) or np.ma.is_masked(model_names):
+            raise ValueError("Model feature names must be Recency, Frequency, and Monetary")
+        try:
+            model_names = list(model_names)
+        except TypeError as exc:
+            raise ValueError("Model feature names must be Recency, Frequency, and Monetary") from exc
+        if (len(model_names) != 3 or not all(isinstance(name, str) for name in model_names)
+                or set(model_names) != set(RFM_COLUMNS)):
+            raise ValueError("Model feature names must be Recency, Frequency, and Monetary")
+        scaled_data = pd.DataFrame(scaled_data, columns=names)[model_names]
     # Preserve individual label types: NumPy can coerce [True, 0] into
     # integers and accidentally bypass the boolean-label check.
     try:
