@@ -43,10 +43,13 @@ def build_marketing_prompt(
 
 def create_llm(
     google_api_key: str,
-    model_name: str = "gemini-3.6-flash",
+    model_name: str | None = None,
     temperature: float = 0.7,
 ) -> ChatGoogleGenerativeAI:
     from .predict import validate_numeric_input
+    from .config import gemini_model_from_environment
+    if model_name is None:
+        model_name = gemini_model_from_environment()
     if not isinstance(google_api_key, str) or not google_api_key.strip():
         raise AIServiceError("A nonempty Google API key is required")
     if not isinstance(model_name, str) or not model_name.strip():
