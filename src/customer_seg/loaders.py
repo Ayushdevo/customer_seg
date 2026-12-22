@@ -45,7 +45,9 @@ def load_data(data_path: str | Path = "data/clustered_rfm_data.csv") -> pd.DataF
     try:
         with data_path.open(encoding="utf-8-sig", newline="") as stream:
             rows = csv.reader(stream, strict=True)
-            header = next((row for row in rows if row and any(cell.strip() for cell in row)), [])
+            header = next((row for row in rows if row and not (len(row) == 1 and not row[0].strip())), [])
+            if not set(required).issubset(header):
+                raise LoaderError("Customer CSV header must contain Recency, Frequency, Monetary columns")
             # Pandas' C parser can silently truncate a field at a NUL byte.
             # Reject it before the CSV reaches either the dashboard or the CLI.
             if any("\x00" in field for field in header):
