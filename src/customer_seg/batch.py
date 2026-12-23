@@ -23,6 +23,26 @@ def write_results(stream, clusters):
                      for i, cluster in enumerate(clusters, 1))
 
 
+def compare_segment_distributions(current, reference):
+    """Compare empirical segment proportions for two nonempty batches."""
+    if not current or not reference:
+        raise ValueError("Distribution comparison requires two nonempty batches")
+    counts, previous = Counter(current), Counter(reference)
+    if not (set(counts) | set(previous)) <= set(CLUSTER_LABELS):
+        raise ValueError("Distribution comparison received unknown cluster labels")
+    clusters = []
+    for cluster, label in CLUSTER_LABELS.items():
+        current_share = counts[cluster] / len(current)
+        reference_share = previous[cluster] / len(reference)
+        clusters.append({"cluster": cluster, "label": label,
+                         "current_count": counts[cluster], "reference_count": previous[cluster],
+                         "current_share": current_share, "reference_share": reference_share,
+                         "change_percentage_points": 100 * (current_share - reference_share)})
+    return {"current_rows": len(current), "reference_rows": len(reference), "clusters": clusters,
+            "total_variation_distance": 0.5 * sum(
+                abs(row["current_share"] - row["reference_share"]) for row in clusters)}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("input_csv", type=Path)
@@ -32,14 +52,23 @@ def main(argv=None):
     parser.add_argument("--summary", action="store_true", help="Write aggregate cluster counts instead of row-level output")
     parser.add_argument("--transform", choices=("log1p", "none"), default="log1p",
                         help="Use none only for already transformed data or a raw-feature scaler")
+    parser.add_argument("--reference-csv", type=Path, help="With --summary, compare against a separate batch using the same model")
     args = parser.parse_args(argv)
+    if args.reference_csv is not None and not args.summary:
+        parser.error("--reference-csv requires --summary")
     try:
         model, scaler = load_models(args.model, args.scaler)
         clusters = batch_predictions(args.input_csv, model, scaler, transform=args.transform)
+        comparison = None
+        if args.reference_csv is not None:
+            reference = batch_predictions(args.reference_csv, model, scaler, transform=args.transform)
+            comparison = compare_segment_distributions(clusters, reference)
     except (LoaderError, ValueError) as exc:
         parser.error(str(exc))
     def write(stream):
-        if args.summary:
+        if comparison is not None:
+            stream.write(json.dumps(comparison, indent=2, allow_nan=False) + "\n")
+        elif args.summary:
             counts = Counter(clusters)
             summary = {"rows": len(clusters), "clusters": [
                 {"cluster": c, "label": label, "count": counts[c]} for c, label in CLUSTER_LABELS.items()
