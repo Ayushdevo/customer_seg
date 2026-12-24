@@ -3,11 +3,12 @@ import argparse
 import csv
 import json
 from collections import Counter
+from numbers import Integral
 import sys
 from pathlib import Path
 
 from .loaders import LoaderError, load_data, load_models
-from .predict import CLUSTER_LABELS, RFM_COLUMNS, predict_customer_clusters
+from .predict import CLUSTER_LABELS, RFM_COLUMNS, predict_customer_clusters, validate_numeric_input
 
 
 def batch_predictions(csv_path, model, scaler, *, transform="log1p"):
@@ -21,6 +22,36 @@ def write_results(stream, clusters):
     writer.writerow(("input_row", "cluster", "label"))
     writer.writerows((i, cluster, CLUSTER_LABELS[cluster])
                      for i, cluster in enumerate(clusters, 1))
+
+
+def summarize_segment_features(features, clusters, *, min_size=20):
+    """Aggregate the observed inputs, not inferred customer characteristics."""
+    if isinstance(min_size, bool) or not isinstance(min_size, Integral) or min_size < 2:
+        raise ValueError("Minimum segment size must be an integer of at least two")
+    if not len(features) or len(features) != len(clusters):
+        raise ValueError("Segment profiles require aligned, nonempty feature rows")
+    rows = {cluster: [] for cluster in CLUSTER_LABELS}
+    for cluster, row in zip(clusters, features.loc[:, list(RFM_COLUMNS)].itertuples(index=False, name=None)):
+        if isinstance(cluster, bool) or not isinstance(cluster, Integral) or cluster not in rows:
+            raise ValueError("Segment profiles received an invalid cluster label")
+        rows[cluster].append([float(validate_numeric_input(value, name)) for name, value in zip(RFM_COLUMNS, row)])
+
+    def median(values):
+        ordered = sorted(values)
+        middle = len(ordered) // 2
+        if len(ordered) % 2:
+            return ordered[middle]
+        lower, upper = ordered[middle - 1], ordered[middle]
+        return lower + (upper - lower) / 2
+
+    result = []
+    for cluster, label in CLUSTER_LABELS.items():
+        group = rows[cluster]
+        result.append({"cluster": cluster, "label": label, "count": len(group),
+                       "median_input_features": ({name: median([row[i] for row in group])
+                           for i, name in enumerate(RFM_COLUMNS)} if len(group) >= min_size else None)})
+    return {"rows": len(clusters), "minimum_segment_size": int(min_size), "clusters": result,
+            "note": "Descriptive input medians only, not a privacy guarantee or model validation."}
 
 
 def compare_segment_distributions(current, reference):
@@ -53,12 +84,22 @@ def main(argv=None):
     parser.add_argument("--transform", choices=("log1p", "none"), default="log1p",
                         help="Use none only for already transformed data or a raw-feature scaler")
     parser.add_argument("--reference-csv", type=Path, help="With --summary, compare against a separate batch using the same model")
+    parser.add_argument("--profile-summary", action="store_true", help="Show input feature medians by segment; requires --summary")
+    parser.add_argument("--min-segment-size", type=int, default=20, help="Suppress medians below this segment count")
     args = parser.parse_args(argv)
+    if args.profile_summary and (not args.summary or args.reference_csv is not None):
+        parser.error("--profile-summary requires --summary and cannot be combined with --reference-csv")
     if args.reference_csv is not None and not args.summary:
         parser.error("--reference-csv requires --summary")
     try:
         model, scaler = load_models(args.model, args.scaler)
-        clusters = batch_predictions(args.input_csv, model, scaler, transform=args.transform)
+        profile = None
+        if args.profile_summary:
+            features = load_data(args.input_csv).loc[:, list(RFM_COLUMNS)]
+            clusters = predict_customer_clusters(model, scaler, features.itertuples(index=False, name=None), transform=args.transform)
+            profile = summarize_segment_features(features, clusters, min_size=args.min_segment_size)
+        else:
+            clusters = batch_predictions(args.input_csv, model, scaler, transform=args.transform)
         comparison = None
         if args.reference_csv is not None:
             reference = batch_predictions(args.reference_csv, model, scaler, transform=args.transform)
@@ -66,7 +107,9 @@ def main(argv=None):
     except (LoaderError, ValueError) as exc:
         parser.error(str(exc))
     def write(stream):
-        if comparison is not None:
+        if profile is not None:
+            stream.write(json.dumps(profile, indent=2, allow_nan=False) + "\n")
+        elif comparison is not None:
             stream.write(json.dumps(comparison, indent=2, allow_nan=False) + "\n")
         elif args.summary:
             counts = Counter(clusters)
