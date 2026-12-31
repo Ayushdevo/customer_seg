@@ -88,7 +88,7 @@ def predict(payload: dict) -> dict:
     model, scaler = models()
     try:
         cluster = predict_customer_cluster(model, scaler, *values, transform="log1p")
-    except ValueError as exc:
+    except (ValueError, TypeError, OverflowError) as exc:
         # All client values have passed validation. The remaining failure is in inference.
         raise LoaderError("Model artifacts could not produce a prediction") from exc
     result = {

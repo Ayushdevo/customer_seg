@@ -84,11 +84,12 @@ def test_nonstandard_json_constants_rejected_even_in_extra_fields(constant):
         connection.close()
 
 
-def test_invalid_model_output_is_a_service_failure(monkeypatch):
+@pytest.mark.parametrize("error_type", [ValueError, TypeError, OverflowError])
+def test_invalid_model_output_is_a_service_failure(monkeypatch, error_type):
     monkeypatch.setattr(endpoint, "models", lambda: (None, None))
 
     def broken(*args, **kwargs):
-        raise ValueError("internal model detail")
+        raise error_type("internal model detail")
 
     monkeypatch.setattr(endpoint, "predict_customer_cluster", broken)
     with serving() as port:
