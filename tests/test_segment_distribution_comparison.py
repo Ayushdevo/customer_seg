@@ -16,9 +16,16 @@ class SegmentDistributionComparisonTests(unittest.TestCase):
         self.assertEqual(report["total_variation_distance"], .5)
         self.assertEqual([c["change_percentage_points"] for c in report["clusters"]], [50,0,-50])
         self.assertEqual(compare_segment_distributions([0,1],[0,0,1,1])["total_variation_distance"],0)
-        for current, reference in (([],[0]), ([0],[]), ([99],[0])):
+        for current, reference in (
+            ([], [0]),
+            ([0], []),
+            ([99], [0]),
+            ([True], [0]),
+            ([0], [False]),
+            ([0.0], [0]),
+        ):
             with self.assertRaises(ValueError):
-                compare_segment_distributions(current,reference)
+                compare_segment_distributions(current, reference)
 
     def test_cli_uses_same_model_for_both_local_batches_and_only_outputs_aggregates(self):
         class IdentityScaler:
