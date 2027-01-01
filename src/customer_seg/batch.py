@@ -58,9 +58,10 @@ def compare_segment_distributions(current, reference):
     """Compare empirical segment proportions for two nonempty batches."""
     if not current or not reference:
         raise ValueError("Distribution comparison requires two nonempty batches")
+    for label in (*current, *reference):
+        if isinstance(label, bool) or not isinstance(label, Integral) or label not in CLUSTER_LABELS:
+            raise ValueError("Distribution comparison received unknown cluster labels")
     counts, previous = Counter(current), Counter(reference)
-    if not (set(counts) | set(previous)) <= set(CLUSTER_LABELS):
-        raise ValueError("Distribution comparison received unknown cluster labels")
     clusters = []
     for cluster, label in CLUSTER_LABELS.items():
         current_share = counts[cluster] / len(current)
